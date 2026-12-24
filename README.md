@@ -1,32 +1,125 @@
+<div align="center">
+
 # Caz
 
-A key-value server for data that has outgrown your RAM. It speaks the Redis
-protocol, uses every core, and moves the values you rarely read to SSD instead
-of evicting them.
+**A key-value server for data that has outgrown your RAM.**
 
-![Redis and Caz each get 256 MB of memory and a million 1 kB sessions. Redis has 246,837 left, Caz has all 1,000,000.](demo/demo.svg)
+Speaks the Redis protocol, uses every core, and moves the values<br>
+you rarely read to SSD instead of throwing them away.
 
-This is a recording of [`demo/demo.sh`](demo/demo.sh), which you can run yourself.
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-257de0?style=flat-square)](LICENSE)
+[![Written in Rust](https://img.shields.io/badge/written_in-Rust-257de0?style=flat-square)](Cargo.toml)
+[![Protocol: RESP2 and RESP3](https://img.shields.io/badge/protocol-RESP2_%2F_RESP3-257de0?style=flat-square)](#commands)
+[![Status: early](https://img.shields.io/badge/status-early-lightgrey?style=flat-square)](#what-survives-what)
 
-## Quick start
+[How to use](#how-to-use) · [Benchmarks](#benchmarks) · [Features](#features-compared) · [Commands](#commands) · [How it works](#how-it-works)
+
+<img src="demo/demo.svg" width="760" alt="Redis and Caz each get 256 MB of memory and a million 1 kB sessions. Redis has 246,837 left, Caz has all 1,000,000.">
+
+<sub>A recording of <a href="demo/demo.sh"><code>demo/demo.sh</code></a>, which you can run yourself</sub>
+
+</div>
+
+## Why Caz
+
+| | Caz | Redis 8.12.2 |
+|---|---:|---:|
+| 3 GB of values in 1 GB of memory: keys kept | **100%** | 27% |
+| Reads per second, pipeline of 16 | **5.4 million** | 3.5 million |
+| Writes per second that survive a restart | **985k** | 685k |
+
+Same laptop, 4 CPUs each. Redis has 4 I/O threads in the last two rows, which is faster
+than its default. [All numbers and their limits](#benchmarks).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="bench/results/reads-dark.svg">
+  <img src="bench/results/reads-light.svg" width="720" alt="Reads per second with data in RAM and a pipeline of 16. Caz is first with 5.4 million; the exact numbers are under Benchmarks.">
+</picture>
+
+> [!NOTE]
+> **Status: early.** Strings and expiry only. Data survives a restart with
+> `--persist`, but there is no replication, so no failover, and no password. Use it
+> on a network you trust, for data you could rebuild.
+
+## How to use
+
+### 1. Start it
 
 From a clone of this repository:
 
 ```bash
 docker build -t caz .
+```
+
+```bash
 docker run -p 6379:6379 -v caz-data:/data caz --maxmemory 1gb --dir /data --persist
+```
+
+| Option | What it does |
+|---|---|
+| `--maxmemory 1gb` | RAM for data. In a container with a memory limit you can leave it out: Caz then uses 75% of the limit |
+| `--dir /data` | Moves values that do not fit in RAM to this directory, which should be on an SSD |
+| `--persist` | Keeps the data across restarts, in the same directory |
+
+### 2. Connect with the Redis client you already have
+
+```bash
 redis-cli set hello world EX 60
 ```
 
-In a container with a memory limit you can leave `--maxmemory` out: Caz then uses
-75% of the limit. On Kubernetes, start from
-[`deploy/kubernetes.yaml`](deploy/kubernetes.yaml), where the size of the server
-is three numbers: memory, CPU and disk. There is no published image yet, so
-build it and push it to your own registry first.
+Python, with `pip install redis`:
 
-> **Status: early.** Strings and expiry only. Data survives a restart with
-> `--persist`, but there is no replication, so no failover, and no password. Use it
-> on a network you trust, for data you could rebuild.
+```python
+import redis
+
+db = redis.Redis(host="localhost", port=6379, decode_responses=True)
+db.set("session:42", "Ada", ex=3600)  # gone after an hour
+print(db.get("session:42"))           # Ada
+print(db.incr("visits"))              # 1
+```
+
+Node.js, with `npm install redis`:
+
+```js
+import { createClient } from 'redis';
+
+const db = await createClient({ url: 'redis://localhost:6379' }).connect();
+await db.set('session:42', 'Ada', { EX: 3600 }); // gone after an hour
+console.log(await db.get('session:42'));         // Ada
+await db.close();
+```
+
+[These commands](#commands) work. Lists, hashes and the other types do not yet.
+
+### 3. Run it on Kubernetes
+
+Push the image to your own registry, as there is no published one yet, and put its
+name into [`deploy/kubernetes.yaml`](deploy/kubernetes.yaml). The size of the server is
+three numbers there: memory, CPU and disk.
+
+```bash
+kubectl apply -f deploy/kubernetes.yaml
+```
+
+Your pods then reach it at `caz:6379`. The file has not been tried on a real cluster
+yet, only containers with memory limits in Docker.
+
+### When many pods use one key
+
+Commands on one key run one at a time, whichever connection they come from, so
+these are safe without further care:
+
+| To do this | Use |
+|---|---|
+| Count, or limit a rate | `INCR` |
+| Let one pod do a job | `SET job:7 <random token> NX PX 30000` |
+| Release that lock, but only if it is still yours | `DELEX job:7 IFEQ <token>` |
+| Change a value nobody else has changed since you read it | `SET key <new> IFEQ <old>`, and on a nil reply read again and retry |
+
+A plain `GET` followed by a `SET` is not safe, here or in Redis: two pods can read
+the same value, and one update is lost. And a lock with an expiry can run out while
+its owner is still working, so let your database have the last word on anything
+like a payment. `tests/pods.py` runs all of these with 8 processes at once.
 
 ## Benchmarks
 
@@ -83,44 +176,20 @@ would.
 | Redis 8.12.2 with AOF, 4 I/O threads | 685k | 2,570k | 743k |
 | Redis 8.12.2 with AOF | 583k | 1,937k | 698k |
 
-Without `--persist`, Caz did 1,079k, 6,466k and 1,146k in the same run. How this and
-the other claims here were measured, and what they do not show, is in
-[`bench/EVIDENCE.md`](bench/EVIDENCE.md).
+Without `--persist`, Caz did 1,079k, 6,466k and 1,146k in the same run.
 
 ### Read these numbers with care
 
-- They were measured without `--persist`, and before the latest changes to Caz. In a short comparison of
-  Caz with itself, those made reads and pipelines in RAM 6 to 14% faster, changed
-  nothing beyond the noise on SSD, and cut the process RAM in the first table to
-  1.02 GB. The slowest 1% of unpipelined writes took up to 0.8 ms instead of 0.5 to 0.7.
-- They come from a Linux VM on a laptop (Apple M4, 10 cores, shared with the load
-  generator), not from server hardware. Between rounds the same server often
-  moved by 10 to 30%, and Valkey, KeyDB and Garnet by more, so treat close results
-  as a tie. Every round is in `bench/results`.
-- Disk reads went to the VM's virtual disk, and macOS may have served some of them
-  from its own cache. A real NVMe drive will behave differently.
-- Caz writes through the Linux page cache, so it can use whatever the container
-  has left. With `--dir`, on Linux, it holds its own memory to `--maxmemory`, but
-  can be 10 to 15% over for a few seconds while data pours in. Without `--dir` the
-  setting counts only the data.
-- 4 CPUs is a small server. We have not measured how any of this scales beyond that.
-- Garnet can move data to SSD too, but its disk reads hung on this machine with
-  every setting we tried, so it is missing from the first table.
+- They come from a Linux VM on a laptop with 10 cores, shared with the load
+  generator. The same server often moved by 10 to 30% between rounds, so treat close
+  results as a tie.
+- Disk reads went to the VM's virtual disk. A real NVMe drive will behave differently.
+- The first two tables were measured without `--persist`, and before the latest
+  changes to Caz.
 
-Run them yourself; it takes about 25 minutes and 10 GB of disk. On a laptop, turn
-low-power mode off first: it more than halved every result here.
-
-```bash
-docker build -t caz:dev .
-```
-
-```bash
-bench/compare.py --rounds 3 --seconds 3 --out bench/results/memory.json
-```
-
-```bash
-bench/compare.py --tier --rounds 3 --seconds 4 --out bench/results/tier.json
-```
+[`bench/README.md`](bench/README.md) has the rest of the caveats and how to run this
+yourself; [`bench/EVIDENCE.md`](bench/EVIDENCE.md) has what is behind the other claims
+here, and what was not tested.
 
 ## Features compared
 
@@ -157,23 +226,6 @@ one command at a time gains nothing from many cores, and pays for the hop betwee
 them.) Caz is for what several processes
 have to agree on, or what has to outlive any one of them.
 
-## Many pods, one key
-
-Commands on one key run one at a time, whichever connection they come from, so
-these are safe without further care:
-
-| To do this | Use |
-|---|---|
-| Count, or limit a rate | `INCR` |
-| Let one pod do a job | `SET job:7 <random token> NX PX 30000` |
-| Release that lock, but only if it is still yours | `DELEX job:7 IFEQ <token>` |
-| Change a value nobody else has changed since you read it | `SET key <new> IFEQ <old>`, and on a nil reply read again and retry |
-
-A plain `GET` followed by a `SET` is not safe, here or in Redis: two pods can read
-the same value, and one update is lost. And a lock with an expiry can run out while
-its owner is still working, so let your database have the last word on anything
-like a payment. `tests/pods.py` runs all of these with 8 processes at once.
-
 ## What survives what
 
 With `--persist`, a reply is sent only after the change is in a file:
@@ -205,28 +257,10 @@ Two differences from Redis:
 
 ## How it works
 
-- **One shard per core.** Each thread runs its own event loop and owns one part
-  of the keys, so the data needs no locks. A pipeline is split by shard, sent to
-  the owners as one message each, and the replies are put back in order. Under
-  load a thread waits 10 µs for more work before it sleeps, because waking it is
-  what costs most in passing a message.
-- **One allocation per key.** Key, value and expiry are packed together with 3
-  bytes of overhead, or 11 with an expiry; the hash table holds only a pointer.
-- **SSD as overflow.** When memory runs out, a clock hand finds values nobody
-  has read lately and appends them to a file in large segments. Their location
-  stays in RAM, so reading one takes a single disk read, done by separate
-  threads. A value that is read twice moves back. Segments that are mostly dead
-  get compacted.
-- **Memory that is really given back.** Moving values out leaves holes that the
-  system cannot reuse, so entries are moved together along the way, and ten times
-  a second the process compares its real size with the limit and corrects itself.
-- **A log per shard.** Every change to a shard passes through one place, which adds
-  it to the shard's file; one write covers all connections of a round. On start all
-  shards read all files, so the number of cores may change. Rewriting a log needs no
-  fork: the shard goes on logging to a new file and adds the older keys bit by bit.
-- **Ready for replication.** The same feed can bring a second copy of a shard up to
-  date, which a test checks. Sending it over a network, and failover, are not
-  written yet.
+Each core runs its own event loop and owns one part of the keys, so the data needs no
+locks. Values nobody has read lately move to a file on SSD, and reading one back takes
+a single disk read. With `--persist`, each core also logs its changes to a file of its
+own. More in [`docs/how-it-works.md`](docs/how-it-works.md).
 
 ## Tests
 
@@ -234,21 +268,13 @@ Two differences from Redis:
 cargo test --release
 ```
 
-`tests/compat.py` sends the same random commands to Caz and to a real Redis and
-compares every reply. This runs it with and without values on SSD, using Docker
-for Redis:
+The next one needs Docker. It sends the same random commands to Caz and to a real
+Redis and compares every reply, lets 8 processes fight over the same keys, and kills
+and restarts Caz again and again to see what is left:
 
 ```bash
 tests/compat.sh
 ```
-
-The same script then runs `tests/pods.py`, in which 8 processes fight over the same
-counters, sessions and locks, against Redis and against Caz; and `tests/restart.py`,
-which kills Caz again and again, restarts it, and compares what is left with Redis
-and with what clients were told.
-
-CI runs both on Linux, and the first one on macOS too, for every pull request and
-every push to `main`.
 
 ## License
 

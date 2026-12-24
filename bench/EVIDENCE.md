@@ -1,7 +1,7 @@
 # Evidence
 
 What was measured on 25 December 2026, how, and what it does not show. Claims in
-the README that are not in its two benchmark tables come from here.
+the README that are not in its two large benchmark tables come from here.
 
 Machine: Apple M4 laptop, 10 cores, low-power mode off. Servers ran in a Linux VM
 (OrbStack, kernel 7.2, 7.8 GB) on CPUs 0–3, the load generator (memtier) on CPUs

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 358" width="720" height="358" role="img">
+<title>Reads per second of nine server setups</title>
+<style>text{font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#e6edf3}[font-weight]{font-weight:600}.title{font-size:17px;font-weight:600}.note{font-size:13px;fill:#9198a1}</style>
+<text x="0" y="20" class="title">Reads per second, data in RAM</text>
+<text x="0" y="42" class="note">Millions, 64-byte values, pipeline of 16, 4 CPUs each, median of three rounds</text>
+<text x="214" y="88" text-anchor="end" font-weight="600">Caz</text><path d="M226 74h436.0a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#338ced"/><text x="676.0" y="88" font-weight="600">5.4</text>
+<text x="214" y="120" text-anchor="end">Garnet 2.2.15</text><path d="M226 106h386.5a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="626.5" y="120">4.8</text>
+<text x="214" y="152" text-anchor="end">KiviDB 1.3.0</text><path d="M226 138h373.3a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="613.3" y="152">4.6</text>
+<text x="214" y="184" text-anchor="end">Redis 8.12.2, 4 I/O threads</text><path d="M226 170h281.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="521.6" y="184">3.5</text>
+<text x="214" y="216" text-anchor="end">Valkey 9.2.2, 4 I/O threads</text><path d="M226 202h243.3a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="483.3" y="216">3.0</text>
+<text x="214" y="248" text-anchor="end">Dragonfly 2.2.1</text><path d="M226 234h234.7a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="474.7" y="248">2.9</text>
+<text x="214" y="280" text-anchor="end">Redis 8.12.2</text><path d="M226 266h233.3a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="473.3" y="280">2.9</text>
+<text x="214" y="312" text-anchor="end">KeyDB 6.3.4</text><path d="M226 298h84.2a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="324.2" y="312">1.1</text>
+<text x="214" y="344" text-anchor="end">Kvrocks 2.17.0</text><path d="M226 330h73.4a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H226z" fill="#454c56"/><text x="313.4" y="344">0.9</text>
+</svg>

@@ -1,3 +1,16 @@
 /target
-*.tmp
 __pycache__/
+*.tmp
+
+# Data of a server that ran here
+caz-*.log
+caz-*.incomplete
+caz.lock
+
+# Of one person or machine
+.DS_Store
+.env
+.env.*
+.idea/
+.vscode/
+.claude/

@@ -40,7 +40,7 @@ text{{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space
 {"".join(style)}
 @media (prefers-reduced-motion:reduce){{text{{animation:none!important}}}}
 </style>
-<rect width="100%" height="100%" rx="10" fill="#0d1117"/>
+<rect x=".5" y=".5" width="{WIDTH - 1}" height="{height - 1}" rx="10" fill="#0d1117" stroke="#30363d"/>
 <circle cx="24" cy="22" r="6" fill="#ff5f57"/><circle cx="44" cy="22" r="6" fill="#febc2e"/><circle cx="64" cy="22" r="6" fill="#28c840"/>
 {chr(10).join(body)}
 </svg>
