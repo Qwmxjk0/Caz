@@ -1,7 +1,7 @@
 # Making a release
 
 1. Set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows,
-   and commit both.
+   put the version into `deploy/kubernetes.yaml` too, and commit all three.
 2. Tag that commit and push the tag:
 
    ```bash
@@ -24,5 +24,3 @@ the tag and `Cargo.toml` disagree.
   then *Package settings*, *Change visibility*, *Public*. This cannot be undone.
 - Check that anyone can fetch it: `docker logout ghcr.io`, then
   `docker pull ghcr.io/<owner>/caz`.
-- Then replace the build step under *How to use* in the README, and the image name in
-  `deploy/kubernetes.yaml`, with the published image.

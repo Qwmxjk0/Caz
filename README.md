@@ -45,15 +45,13 @@ than its default. [All numbers and their limits](#benchmarks).
 
 ### 1. Start it
 
-From a clone of this repository:
-
 ```bash
-docker build -t caz .
+docker run -p 127.0.0.1:6379:6379 -v caz-data:/data ghcr.io/qwmxjk0/caz --maxmemory 1gb --dir /data --persist
 ```
 
-```bash
-docker run -p 6379:6379 -v caz-data:/data caz --maxmemory 1gb --dir /data --persist
-```
+There is no password yet, so this lets in only programs on the same machine. The image
+runs on Intel, AMD and ARM; to build it yourself, run `docker build -t caz .` in a clone
+of this repository.
 
 | Option | What it does |
 |---|---|
@@ -93,9 +91,8 @@ await db.close();
 
 ### 3. Run it on Kubernetes
 
-Push the image to your own registry, as there is no published one yet, and put its
-name into [`deploy/kubernetes.yaml`](deploy/kubernetes.yaml). The size of the server is
-three numbers there: memory, CPU and disk.
+The size of the server is three numbers in [`deploy/kubernetes.yaml`](deploy/kubernetes.yaml):
+memory, CPU and disk. Set them in a clone of this repository, then:
 
 ```bash
 kubectl apply -f deploy/kubernetes.yaml

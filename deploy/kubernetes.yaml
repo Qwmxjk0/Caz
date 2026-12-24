@@ -1,7 +1,6 @@
 # One Caz server for the pods in this namespace, reachable as caz:6379.
 #
-# Build the image, push it to a registry your cluster can read, put its name
-# below, then: kubectl apply -f deploy/kubernetes.yaml
+# kubectl apply -f deploy/kubernetes.yaml
 #
 # Sizing comes from three numbers, marked below. Caz reads the memory and CPU
 # limits itself: it keeps up to 75% of the memory for data and runs one shard
@@ -44,7 +43,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: caz
-          image: caz:latest # your registry's name for it
+          image: ghcr.io/qwmxjk0/caz:0.1.0
           args: ["--dir", "/data", "--persist"]
           ports:
             - name: redis
