@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call: # by release.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,11 +50,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t caz .
-      - name: Smoke test
-        run: |
-          docker run -d --name caz caz --maxmemory 64mb --dir /data
-          sleep 1
-          cli() { docker run --rm --network container:caz redis:8.12.2 redis-cli "$@"; }
-          test "$(cli set hello world EX 60)" = OK
-          test "$(cli get hello)" = world
-          test "$(cli ttl hello)" -gt 0
+      - run: tests/image.sh caz
