@@ -1,0 +1,37 @@
+server, test, thousand ops/s, p50 ms, p99 ms
+Caz --persist, 90% GET, 1002, 0.08700, 0.73500
+Caz --persist, 90% GET, 1068, 0.07900, 0.63900
+Caz --persist, 90% GET, 1074, 0.08700, 0.60700
+Caz --persist, SET pipeline 16, 4623, 0.35100, 1.44700
+Caz --persist, SET pipeline 16, 4691, 0.34300, 1.41500
+Caz --persist, SET pipeline 16, 4773, 0.33500, 1.28700
+Caz --persist, SET, 973, 0.09500, 0.88700
+Caz --persist, SET, 985, 0.09500, 0.68700
+Caz --persist, SET, 987, 0.09500, 0.79100
+Caz, 90% GET, 1120, 0.08700, 0.57500
+Caz, 90% GET, 1146, 0.08700, 0.50300
+Caz, 90% GET, 1172, 0.08700, 0.23900
+Caz, SET pipeline 16, 5804, 0.30300, 1.11100
+Caz, SET pipeline 16, 6466, 0.23900, 1.41500
+Caz, SET pipeline 16, 6644, 0.23100, 1.31900
+Caz, SET, 1079, 0.08700, 0.61500
+Caz, SET, 1128, 0.08700, 0.46300
+Caz, SET, 897, 0.08700, 0.91900
+Redis AOF 4 I/O threads, 90% GET, 737, 0.15100, 0.52700
+Redis AOF 4 I/O threads, 90% GET, 743, 0.14300, 0.54300
+Redis AOF 4 I/O threads, 90% GET, 752, 0.14300, 0.54300
+Redis AOF 4 I/O threads, SET pipeline 16, 2464, 0.71100, 1.75900
+Redis AOF 4 I/O threads, SET pipeline 16, 2570, 0.66300, 2.15900
+Redis AOF 4 I/O threads, SET pipeline 16, 2582, 0.67900, 1.90300
+Redis AOF 4 I/O threads, SET, 650, 0.16700, 0.47900
+Redis AOF 4 I/O threads, SET, 685, 0.15900, 0.49500
+Redis AOF 4 I/O threads, SET, 699, 0.15900, 0.47900
+Redis AOF, 90% GET, 676, 0.17500, 0.30300
+Redis AOF, 90% GET, 698, 0.16700, 0.29500
+Redis AOF, 90% GET, 704, 0.15900, 0.30300
+Redis AOF, SET pipeline 16, 1904, 0.96700, 1.42300
+Redis AOF, SET pipeline 16, 1937, 0.93500, 1.36700
+Redis AOF, SET pipeline 16, 2029, 0.89500, 1.29500
+Redis AOF, SET, 564, 0.19900, 0.35100
+Redis AOF, SET, 583, 0.19100, 0.35100
+Redis AOF, SET, 602, 0.19100, 0.32700

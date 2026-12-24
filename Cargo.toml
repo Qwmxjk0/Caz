@@ -1,0 +1,24 @@
+[package]
+name = "caz"
+version = "0.1.0"
+edition = "2024"
+description = "Shard-per-core, Redis-protocol key-value server that spills cold values to SSD"
+license = "Apache-2.0"
+readme = "README.md"
+keywords = ["redis", "key-value", "cache", "database", "ssd"]
+categories = ["database-implementations", "caching"]
+
+[dependencies]
+crc32fast = "1.5"
+foldhash = "0.2.0"
+hashbrown = "0.17.2"
+libc = "0.2.192"
+libmimalloc-sys = "3.7.3"
+mimalloc = "3.7.3"
+mio = { version = "1.2.6", features = ["os-poll", "net"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = "line-tables-only"

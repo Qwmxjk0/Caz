@@ -1,0 +1,88 @@
+# One Caz server for the pods in this namespace, reachable as caz:6379.
+#
+# Build the image, push it to a registry your cluster can read, put its name
+# below, then: kubectl apply -f deploy/kubernetes.yaml
+#
+# Sizing comes from three numbers, marked below. Caz reads the memory and CPU
+# limits itself: it keeps up to 75% of the memory for data and runs one shard
+# per CPU. The data survives a restart of the pod. There is no password, so
+# limit who can reach it. Keep replicas at 1: two Caz servers do not share
+# anything, and there is no failover yet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: caz
+spec:
+  selector:
+    app: caz
+  ports:
+    - name: redis
+      port: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: caz
+spec:
+  serviceName: caz
+  replicas: 1
+  selector:
+    matchLabels:
+      app: caz
+  template:
+    metadata:
+      labels:
+        app: caz
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: caz
+          image: caz:latest # your registry's name for it
+          args: ["--dir", "/data", "--persist"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              cpu: "2" # shards
+              memory: 1Gi # keys and the values in use
+          startupProbe: # it listens once the data is loaded: seconds per GB
+            tcpSocket:
+              port: redis
+            periodSeconds: 2
+            failureThreshold: 300
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 2
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi # five times the data, to have room for rewriting the logs
